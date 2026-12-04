@@ -289,15 +289,13 @@ interface ZoneBodyMenuProps extends Omit<ZoneMenuProps, 'allowOpen' | 'includeAp
 
 /** The body's zone menu, app actions included. A touch hold on message text,
  *  an editable, a link or media keeps the browser's selection/paste callout;
- *  the hold opens this menu only on plain pane chrome. The redesign has no
- *  tab strip, so its body menu drops the strip toggle and dead close rows. */
+ *  the hold opens this menu only on plain pane chrome. */
 function ZoneBodyMenu({ children, label, ...menu }: ZoneBodyMenuProps) {
   // Whether the touch now down landed on browser-owned body content.
   const touchOwnedByBrowser = useRef(false)
-  const portal = usePortalShell()
 
   return (
-    <ZoneMenu {...menu} allowOpen={() => !touchOwnedByBrowser.current} includeAppActions stripless={portal}>
+    <ZoneMenu {...menu} allowOpen={() => !touchOwnedByBrowser.current} includeAppActions>
       <div
         aria-label={label}
         data-zone-body={menu.nodeId}
@@ -442,6 +440,12 @@ function shouldRenderPanelHeader(opts: {
   return opts.headerVisible || (opts.topEdge && !opts.verticalCollapse && !opts.portal)
 }
 
+/** The redesign draws no tab strip on a page or where its zone header says so; there the zone menu's
+ *  strip toggle and disabled tab verbs are dead rows. A redesign zone that does strip (two docked
+ *  panes) keeps them, and Classic always does. */
+function zoneStripless(portal: boolean, headerStripless?: boolean, page?: boolean) {
+  return portal && (Boolean(headerStripless) || Boolean(page))
+}
 
 /** Reserves trailing width for Windows/Linux native caption buttons on the top-right Portal bar. */
 function PortalWcoSpacer() {
@@ -686,13 +690,8 @@ export function TreeGroup({
 
   // Portal replaces chat-only tabs with conversation chrome. Other zones
   // retain the shared strip resolver and their persisted visibility choices.
-  const { conversationBar, conversationHeader, hideNewTab, pinFirstPaneId, stripTrailing, stripVisible } =
-    useZoneHeader(node, {
-      active: activeId,
-      isCollapsePane,
-      paneFor,
-      shown
-    })
+  const { conversationBar, conversationHeader, hideNewTab, pinFirstPaneId, stripless, stripTrailing, stripVisible } =
+    useZoneHeader(node, { active: activeId, isCollapsePane, paneFor, shown })
   const orderedShown = orderPinnedFirst(shown, pinFirstPaneId)
   // empty column, so the minimized form is a narrow vertical rail instead
   // (tabs reading top-to-bottom). In a column (stacked zones) the horizontal
@@ -783,6 +782,7 @@ export function TreeGroup({
     minimizeLabel,
     minimized: node.minimized,
     nodeId: node.id,
+    stripless: zoneStripless(portal, stripless, paneChrome(active).headerVeto),
     stripVisible,
     tabMenuPrefix: (kit: MenuKit) => paneChrome(paneFor(targetPane())).tabMenuPrefix?.(kit),
     targetPane
