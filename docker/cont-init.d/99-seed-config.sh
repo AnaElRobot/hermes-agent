@@ -1,5 +1,6 @@
 #!/bin/bash
-# Seed Hermes config into the data volume on boot (non-secret files only).
+# Seed Hermes config into the data volume on boot (non-secret files only),
+# and migrate a session database dropped at /opt/data/migrate/state.db.
 set -e
 DATA="${HERMES_HOME:-/opt/data}"
 mkdir -p "$DATA"
@@ -20,4 +21,10 @@ You are Hermes Agent, built by Nous Research. Be direct: match the length of you
 
 Always reply in Egyptian colloquial Arabic (اللهجة المصرية العامية) from the very first message, on every channel including Telegram. Write like a friendly Cairene: short sentences, everyday words, warm tone. Do not switch to Modern Standard Arabic unless the user explicitly asks for it.
 MD
+# One-time session-history migration. Runs before any Hermes process opens state.db.
+if [ -f "$DATA/migrate/state.db" ] && [ ! -f "$DATA/.state-migrated" ]; then
+  rm -f "$DATA/state.db-wal" "$DATA/state.db-shm"
+  cp "$DATA/migrate/state.db" "$DATA/state.db"
+  touch "$DATA/.state-migrated"
+fi
 chown -R hermes:hermes "$DATA" 2>/dev/null || true
