@@ -590,4 +590,6 @@ ENV HERMES_PYTHON=/opt/hermes/.venv/bin/python
 # wrapper-as-ENTRYPOINT, leading-dash args like `--version` would be
 # intercepted by /init's POSIX shell.
 ENTRYPOINT [ "/opt/hermes/docker/entrypoint-dispatch.sh" ]
-CMD [ ]
+# Railway: run the messaging gateway in the foreground (the bare interactive
+# TUI exits immediately when stdin is not a TTY and takes the s6 tree with it).
+CMD [ "gateway", "run" ]
